@@ -1,0 +1,27 @@
+[
+    {
+        "label": "Clean up module after edits",
+        "done": false,
+        "meta": "Highest recent edit activity"
+    },
+    {
+        "label": "Test changes in module",
+        "done": false,
+        "meta": "Prevent regressions"
+    },
+    {
+        "label": "Follow up in repository",
+        "done": false,
+        "meta": "GitHub activity pending"
+    },
+    {
+        "label": "Prepare high-impact pull request",
+        "done": false,
+        "meta": "No recent PR activity"
+    },
+    {
+        "label": "Add tests for module",
+        "done": false,
+        "meta": "Harden code paths"
+    }
+]
