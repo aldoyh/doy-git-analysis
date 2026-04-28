@@ -2,31 +2,25 @@
 
 namespace App\Providers;
 
-use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Database\Capsule\Manager;
+use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Support\Facades\DB;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        $this->setupDatabase();
+        $this->lazyInitialize();
     }
 
     public function register(): void
     {
-        $this->app->singleton('db', function () {
-            return new Capsule;
-        });
+        //
     }
 
-    protected function setupDatabase(): void
+    protected function lazyInitialize(): void
     {
-        $dbPath = dirname(__DIR__, 2) . '/database/doy-tasker.sqlite';
-
-        if (!file_exists(dirname(__DIR__, 2) . '/database')) {
-            mkdir(dirname(__DIR__, 2) . '/database', 0755, true);
-        }
+        $dbPath = $this->getDbPath();
 
         $database = new Capsule;
         $database->addConnection([
@@ -39,17 +33,42 @@ class AppServiceProvider extends ServiceProvider
         $database->setAsGlobal();
         $database->bootEloquent();
 
-        $this->createTables();
+        try {
+            $this->createTablesIfNeeded();
+        } catch (\Exception $e) {
+            // Table might already exist or DB not ready yet
+        }
     }
 
-    protected function createTables(): void
+    protected function getDbPath(): string
     {
-        $schema = $this->app['db']->schema();
+        $basePath = $this->app->basePath();
+        $dbDir = $basePath . '/database';
+
+        if (!is_dir($dbDir)) {
+            mkdir($dbDir, 0755, true);
+        }
+
+        return $dbDir . '/doy-tasker.sqlite';
+    }
+
+    protected function createTablesIfNeeded(): void
+    {
+        $capsule = new Capsule;
+        $capsule->addConnection([
+            'driver' => 'sqlite',
+            'database' => $this->getDbPath(),
+            'prefix' => '',
+            'foreign_keys' => true,
+        ]);
+
+        $db = $capsule->connection();
+        $schema = $db->getSchemaBuilder();
 
         if (!$schema->hasTable('repositories')) {
             $schema->create('repositories', function ($table) {
                 $table->increments('id');
-                $table->string('name')->index();
+                $table->string('name');
                 $table->string('path')->unique();
                 $table->string('current_branch')->nullable();
                 $table->integer('total_commits')->default(0);
